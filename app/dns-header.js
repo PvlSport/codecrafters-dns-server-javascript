@@ -63,6 +63,8 @@ export class DnsHeader {
     headerBuffer.writeUInt16BE(this.ancount, 6);
     headerBuffer.writeUInt16BE(this.nscount, 8);
     headerBuffer.writeUInt16BE(this.arcount, 10);
+
+    return headerBuffer;
   }
 
   _putFlags() {
