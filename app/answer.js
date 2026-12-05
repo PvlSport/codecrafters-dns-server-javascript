@@ -30,16 +30,16 @@ export class Answer {
     // Encode qclass
     const classBuf = Buffer.alloc(2);
     classBuf.writeUInt16BE(this.qclass, 0);
-    buf.push(typeBuf);
+    buf.push(classBuf);
 
     // Encode ttl
     const ttlBuf = Buffer.alloc(4);
-    ttlBuf.writeUInt16BE(this.rdlength, 0);
+    ttlBuf.writeUInt16BE(this.ttl, 0);
     buf.push(ttlBuf);
 
     // Encode rdlength
-    const rdlengthBuf = Buffer.alloc(4);
-    rdlengthBuf.writeUInt16BE(this.rdlength, 0);
+    const rdlengthBuf = Buffer.alloc(2);
+    rdlengthBuf.writeUInt16BE(this.rdata.length, 0);
 
     // RDATA should already be a buffer (in theory)
     buf.push(rdlengthBuf, this.rdata);

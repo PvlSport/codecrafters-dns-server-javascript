@@ -1,12 +1,10 @@
 export class Question {
   constructor(questionBuffer) {
     this.questionBuffer = questionBuffer;
-  }
-
-  build() {
     // label: <length + char> + null bytes
     // position of the "length of label"
     let pos = 0;
+    const labels = [];
 
     while (true) {
       const len = this.questionBuffer.readUInt8(pos);
@@ -15,15 +13,19 @@ export class Question {
         break;
       }
 
+      labels.push(
+        this.questionBuffer.toString("ascii", pos + 1, pos + len + 1)
+      );
       pos += len + 1;
     }
 
-    return Buffer.concat([
-      ...this.questionBuffer.slice(0, pos + 1),
-      0x00,
-      0x01,
-      0x00,
-      0x01,
-    ]);
+    this.name = labels.join(".");
+    this.qtype = questionBuffer.readUInt16BE(pos + 1);
+    this.qclass = questionBuffer.readUInt16BE(pos + 3);
+    this.byteLength = pos + 5;
+  }
+
+  build() {
+    return this.questionBuffer.subarray(0, this.byteLength);
   }
 }
