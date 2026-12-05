@@ -13,7 +13,7 @@ udpSocket.bind(2053, "127.0.0.1");
 
 udpSocket.on("message", (buf, rinfo) => {
   try {
-    const dnsHeader = new DnsHeader({ id: 1234, qdcount: 1, ancount: 1 });
+    const dnsHeader = new DnsHeader(buf);
 
     const questionBuf = buf.subarray(12);
     const question = new Question(questionBuf);

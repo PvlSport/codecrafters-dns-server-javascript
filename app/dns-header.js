@@ -1,49 +1,33 @@
 export class DnsHeader {
-  constructor({
-    id,
-    qr = 1,
-    opcode = 0,
-    aa = 0,
-    tc = 0,
-    rd = 0,
-    ra = 0,
-    z = 0,
-    rcode = 0,
-    qdcount = 0,
-    ancount = 0,
-    nscount = 0,
-    arcount = 0,
-  } = {}) {
-    if (!Number.isInteger(id)) {
-      throw new TypeError("ID must be an integer.");
-    }
-
-    // Packet Identifier (16 bits): random ID for queries; responses echo the same ID.
-    this.id = id;
-    // Query/Response Indicator (1 bit): 1 for a reply packet, 0 for a question.
-    this.qr = qr;
-    // Operation Code (4 bits): the kind of query in the message.
-    this.opcode = opcode;
-    // Authoritative Answer (1 bit): 1 if the responding server owns the queried domain.
-    this.aa = aa;
-    // Truncation (1 bit): 1 if the message is larger than 512 bytes.
-    this.tc = tc;
-    // Recursion Desired (1 bit): sender sets 1 if the server should resolve recursively.
-    this.rd = rd;
-    // Recursion Available (1 bit): server sets 1 to indicate recursion is available.
-    this.ra = ra;
-    // Reserved (3 bits): used by DNSSEC queries; originally reserved for future use.
-    this.z = z;
-    // Response Code (4 bits): status of the response (0 = no error).
-    this.rcode = rcode;
-    // Question Count (16 bits): number of entries in the Question section.
-    this.qdcount = qdcount;
-    // Answer Record Count (16 bits): number of records in the Answer section.
-    this.ancount = ancount;
-    // Authority Record Count (16 bits): number of records in the Authority section.
-    this.nscount = nscount;
-    // Additional Record Count (16 bits): number of records in the Additional section.
-    this.arcount = arcount;
+  constructor(requestBuffer) {
+    /* eslint-disable no-bitwise - DNS flags are packed into a 16-bit field. */
+    // Packet Identifier
+    this.id = requestBuffer.readUInt16BE(0);
+    // Query/Response Indicator (1 = Response)
+    this.qr = 1;
+    // Extract OPCODE from the request
+    this.opcode = (requestBuffer[2] >> 3) & 0x0f;
+    // Authoritative Answer
+    this.aa = 0;
+    // Truncation
+    this.tc = 0;
+    // Mimic RD from the request
+    this.rd = requestBuffer[2] & 0x01;
+    // Recursion Available
+    this.ra = 0;
+    // Reserved
+    this.z = 0;
+    // Response Code: 0 (no error) if OPCODE is 0, else 4
+    this.rcode = this.opcode === 0 ? 0 : 4;
+    // Question Count
+    this.qdcount = 1;
+    // Answer Record Count
+    this.ancount = 1;
+    // Authority Record Count
+    this.nscount = 0;
+    // Additional Record Count
+    this.arcount = 0;
+    /* eslint-enable no-bitwise */
   }
 
   toBuffer() {
