@@ -1,31 +1,59 @@
+const COMPRESSION_PREFIX = 0xc0;
+const POINTER_OFFSET_RANGE = 0x40_00;
+
 export class Question {
-  constructor(questionBuffer) {
-    this.questionBuffer = questionBuffer;
-    // label: <length + char> + null bytes
-    // position of the "length of label"
-    let pos = 0;
+  constructor(packetBuffer, offset = 12) {
+    let position = offset;
+    let questionEnd;
     const labels = [];
+    const visited = new Set();
 
     while (true) {
-      const len = this.questionBuffer.readUInt8(pos);
+      if (visited.has(position)) {
+        throw new Error("DNS compression pointer cycle");
+      }
 
-      if (len === 0) {
+      visited.add(position);
+      const length = packetBuffer.readUInt8(position);
+
+      if (length >= COMPRESSION_PREFIX) {
+        questionEnd ??= position + 2;
+        position = packetBuffer.readUInt16BE(position) % POINTER_OFFSET_RANGE;
+        continue;
+      }
+
+      if (length === 0) {
+        questionEnd ??= position + 1;
         break;
       }
 
-      labels.push(
-        this.questionBuffer.toString("ascii", pos + 1, pos + len + 1)
-      );
-      pos += len + 1;
+      if (length > 63 || position + length + 1 > packetBuffer.length) {
+        throw new Error("Invalid DNS label length");
+      }
+
+      labels.push(packetBuffer.subarray(position + 1, position + length + 1));
+      position += length + 1;
     }
 
-    this.name = labels.join(".");
-    this.qtype = questionBuffer.readUInt16BE(pos + 1);
-    this.qclass = questionBuffer.readUInt16BE(pos + 3);
-    this.byteLength = pos + 5;
+    this.labels = labels;
+    this.name = labels.map((label) => label.toString("ascii")).join(".");
+    this.qtype = packetBuffer.readUInt16BE(questionEnd);
+    this.qclass = packetBuffer.readUInt16BE(questionEnd + 2);
+    this.byteLength = questionEnd + 4 - offset;
   }
 
   build() {
-    return this.questionBuffer.subarray(0, this.byteLength);
+    const buffers = [];
+
+    for (const label of this.labels) {
+      buffers.push(Buffer.from([label.length]), label);
+    }
+
+    const tail = Buffer.alloc(5);
+    tail.writeUInt16BE(this.qtype, 1);
+    tail.writeUInt16BE(this.qclass, 3);
+    buffers.push(tail);
+
+    return Buffer.concat(buffers);
   }
 }

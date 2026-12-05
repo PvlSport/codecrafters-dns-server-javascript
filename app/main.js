@@ -12,21 +12,31 @@ udpSocket.on("message", (buf, rinfo) => {
   try {
     const dnsHeader = new DnsHeader(buf);
 
-    const question = new Question(buf.subarray(12));
+    const questions = [];
+    const answers = [];
+    let offset = 12;
 
-    const answer = new Answer({
-      name: question.name,
-      qtype: question.qtype,
-      qclass: question.qclass,
-      ttl: 60,
-      rdlength: 4,
-      rdata: Buffer.from([172, 66, 144, 113]),
-    });
+    while (questions.length < dnsHeader.qdcount) {
+      const question = new Question(buf, offset);
+      offset += question.byteLength;
+      questions.push(question.build());
+
+      const answer = new Answer({
+        name: question.name,
+        qtype: question.qtype,
+        qclass: question.qclass,
+        ttl: 60,
+        rdlength: 4,
+        rdata: Buffer.from([172, 66, 144, 113]),
+      });
+
+      answers.push(answer.build());
+    }
 
     const response = Buffer.concat([
       dnsHeader.toBuffer(),
-      question.build(),
-      answer.build(),
+      ...questions,
+      ...answers,
     ]);
 
     udpSocket.send(response, rinfo.port, rinfo.address);

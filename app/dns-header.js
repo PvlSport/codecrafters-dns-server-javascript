@@ -20,9 +20,9 @@ export class DnsHeader {
     // Response Code: 0 (no error) if OPCODE is 0, else 4
     this.rcode = this.opcode === 0 ? 0 : 4;
     // Question Count
-    this.qdcount = 1;
+    this.qdcount = requestBuffer.readUInt16BE(4);
     // Answer Record Count
-    this.ancount = 1;
+    this.ancount = this.qdcount;
     // Authority Record Count
     this.nscount = 0;
     // Additional Record Count
