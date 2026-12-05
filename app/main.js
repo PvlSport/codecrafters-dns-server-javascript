@@ -15,8 +15,7 @@ udpSocket.on("message", (buf, rinfo) => {
   try {
     const dnsHeader = new DnsHeader(buf);
 
-    const questionBuf = buf.subarray(12);
-    const question = new Question(questionBuf);
+    const question = new Question(buf.subarray(12));
 
     const answer = new Answer({
       name: "codecrafters.io",
