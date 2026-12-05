@@ -1,5 +1,7 @@
 import dgram from "node:dgram";
 
+import { DnsHeader } from "./dns-header";
+
 // You can use print statements as follows for debugging, they'll be visible when running tests.
 console.log("Logs from your program will appear here!");
 
@@ -9,7 +11,8 @@ udpSocket.bind(2053, "127.0.0.1");
 
 udpSocket.on("message", (buf, rinfo) => {
   try {
-    const response = Buffer.from("");
+    const dnsHeader = new DnsHeader({ id: 1234 });
+    const response = dnsHeader.toBuffer();
     udpSocket.send(response, rinfo.port, rinfo.address);
   } catch (error) {
     console.log(`Error receiving data: ${error}`);
